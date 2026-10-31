@@ -53,6 +53,33 @@ To retrain:
 ```bash
 uv run python -m app.train_cnn
 ```
+## Assignment 3: GAN for hand-written digits
+
+Implemented in `app/gan_model.py` and trained on MNIST with `app/train_gan.py`.
+
+| Generator | Output shape |
+|---|---|
+| Noise vector | 100 |
+| Fully connected, reshape | 128 × 7 × 7 |
+| ConvTranspose2d 128→64 (k4, s2, p1) + BatchNorm + ReLU | 64 × 14 × 14 |
+| ConvTranspose2d 64→1 (k4, s2, p1) + Tanh | 1 × 28 × 28 |
+
+| Discriminator | Output shape |
+|---|---|
+| Input image | 1 × 28 × 28 |
+| Conv2d 1→64 (k4, s2, p1) + LeakyReLU(0.2) | 64 × 14 × 14 |
+| Conv2d 64→128 (k4, s2, p1) + BatchNorm + LeakyReLU(0.2) | 128 × 7 × 7 |
+| Flatten + Linear | 1 (real/fake score) |
+
+**Training:** 10 epochs, BCE loss, Adam (lr 0.0002, betas 0.5 and 0.999), batch size 128. The trained generator is saved in `app/models/gan_generator.pth`.
+
+**Endpoint:** `GET /generate_digits?num_samples=16&seed=7` returns a PNG grid of generated digits. `num_samples` is 1 to 64; `seed` is optional and makes the output repeatable.
+
+To retrain:
+
+```bash
+uv run python -m app.train_gan
+```
 
 ## Run with Docker
 
