@@ -6,6 +6,7 @@ from app.bigram_model import BigramModel
 from app.embedding_model import EmbeddingModel
 from app.digit_generator import DigitGenerator
 from app.image_classifier import ImageClassifier
+from app.image_generators import DiffusionGenerator, EnergyGenerator
 
 app = FastAPI(title="SPS GenAI API")
 
@@ -22,6 +23,8 @@ bigram_model = BigramModel(corpus)
 embedding_model = EmbeddingModel("en_core_web_md")
 image_classifier = ImageClassifier()  # loads app/models/cnn_cifar10.pth
 digit_generator = DigitGenerator()  # loads app/models/gan_generator.pth
+diffusion_generator = DiffusionGenerator()  # loads app/models/diffusion_unet.pth
+energy_generator = EnergyGenerator()  # loads app/models/ebm_cifar10.pth
 
 
 class TextGenerationRequest(BaseModel):
@@ -90,4 +93,35 @@ def generate_digits(
 ):
     """Generate hand-written digits with the GAN and return them as a PNG grid."""
     png_bytes = digit_generator.generate_samples(num_samples=num_samples, seed=seed)
+    return Response(content=png_bytes, media_type="image/png")
+
+
+# ---------- Assignment 4: diffusion and energy-based image generators (CIFAR-10) ----------
+@app.get(
+    "/generate_diffusion",
+    responses={200: {"content": {"image/png": {}}}},
+    response_class=Response,
+)
+def generate_diffusion(
+    num_samples: int = Query(16, ge=1, le=64, description="How many images to generate"),
+    diffusion_steps: int = Query(20, ge=1, le=200, description="Reverse diffusion steps (more = slower, usually cleaner)"),
+    seed: int | None = Query(None, description="Optional random seed for repeatable output"),
+):
+    """Generate CIFAR-10 style images with the diffusion model and return them as a PNG grid."""
+    png_bytes = diffusion_generator.generate_samples(num_samples=num_samples, diffusion_steps=diffusion_steps, seed=seed)
+    return Response(content=png_bytes, media_type="image/png")
+
+
+@app.get(
+    "/generate_ebm",
+    responses={200: {"content": {"image/png": {}}}},
+    response_class=Response,
+)
+def generate_ebm(
+    num_samples: int = Query(16, ge=1, le=64, description="How many images to generate"),
+        steps: int = Query(1000, ge=1, le=1000, description="Langevin dynamics steps (more = slower, lower energy)"),
+    seed: int | None = Query(None, description="Optional random seed for repeatable output"),
+):
+    """Generate CIFAR-10 style images with the energy-based model (Langevin dynamics) as a PNG grid."""
+    png_bytes = energy_generator.generate_samples(num_samples=num_samples, steps=steps, seed=seed)
     return Response(content=png_bytes, media_type="image/png")
