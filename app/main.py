@@ -7,6 +7,7 @@ from app.embedding_model import EmbeddingModel
 from app.digit_generator import DigitGenerator
 from app.image_classifier import ImageClassifier
 from app.image_generators import DiffusionGenerator, EnergyGenerator
+from app.llm_model import RL_MODEL_PATH, SFT_MODEL_PATH, LLMGenerator
 
 app = FastAPI(title="SPS GenAI API")
 
@@ -25,7 +26,8 @@ image_classifier = ImageClassifier()  # loads app/models/cnn_cifar10.pth
 digit_generator = DigitGenerator()  # loads app/models/gan_generator.pth
 diffusion_generator = DiffusionGenerator()  # loads app/models/diffusion_unet.pth
 energy_generator = EnergyGenerator()  # loads app/models/ebm_cifar10.pth
-
+llm_generator = LLMGenerator(SFT_MODEL_PATH)  # GPT2 fine-tuned on Nectar (Module 9)
+rl_generator = LLMGenerator(RL_MODEL_PATH)  # same GPT2 post-trained with RL (Assignment 5)
 
 class TextGenerationRequest(BaseModel):
     start_word: str
@@ -125,3 +127,22 @@ def generate_ebm(
     """Generate CIFAR-10 style images with the energy-based model (Langevin dynamics) as a PNG grid."""
     png_bytes = energy_generator.generate_samples(num_samples=num_samples, steps=steps, seed=seed)
     return Response(content=png_bytes, media_type="image/png")
+
+
+
+# ---------- Module 9 Activity: fine-tuned GPT2 question answering ----------
+@app.post("/generate_with_llm")
+def generate_with_llm(request: TextGenerationRequest):
+    """start_word is the question, length is the maximum number of new tokens."""
+    length = max(1, min(request.length, 200))
+    generated_text = llm_generator.generate(request.start_word, max_new_tokens=length)
+    return {"generated_text": generated_text}
+
+
+# ---------- Assignment 5: GPT2 post-trained with reinforcement learning ----------
+@app.post("/generate_with_rl")
+def generate_with_rl(request: TextGenerationRequest):
+    """Same as /generate_with_llm, but RL taught the model to start with "Sure" and give a short, complete answer."""
+    length = max(1, min(request.length, 200))
+    generated_text = rl_generator.generate(request.start_word, max_new_tokens=length)
+    return {"generated_text": generated_text}

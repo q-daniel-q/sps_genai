@@ -22,6 +22,9 @@ COPY pyproject.toml uv.lock /code/
 # Install dependencies using uv (also installs the spaCy en_core_web_md model)
 RUN uv sync --frozen
 
+# Download the pre-trained GPT2 once at build time (our fine-tuned layers are loaded on top of it)
+RUN uv run python -c "from transformers import AutoModelForCausalLM, AutoTokenizer; AutoTokenizer.from_pretrained('openai-community/gpt2'); AutoModelForCausalLM.from_pretrained('openai-community/gpt2')"
+
 # Copy the application code
 COPY ./app /code/app
 
